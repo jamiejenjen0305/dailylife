@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>每日好心情 · Daily Mood</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-paper: #F5F1E9;
+      --bg-card: #FCFBF7;
+      --ink-primary: #2D2A26;
+      --ink-secondary: #6E675F;
+      --ink-muted: #9C948A;
+      --accent-sage: #4A5D4E;
+      --accent-sage-light: #E8EDE8;
+      --accent-warm: #B89B72;
+      --border-soft: rgba(45, 42, 38, 0.1);
+      --shadow-card: 0 18px 45px rgba(45, 42, 38, 0.08), 0 2px 10px rgba(45, 42, 38, 0.03);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-paper);
+      background-image:
+        radial-gradient(at 15% 15%, rgba(184, 155, 114, 0.12) 0px, transparent 55%),
+        radial-gradient(at 85% 85%, rgba(74, 93, 78, 0.1) 0px, transparent 55%);
+      color: var(--ink-primary);
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 36px;
+      line-height: 1.7;
+    }
+
+    /* 細微紙張質感顆粒 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 420px;
+      animation: fadeSlideUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* 頂部文青頁眉 */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 6px 12px;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+    }
+
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background-color: var(--accent-warm);
+    }
+
+    /* 主卡片 */
+    .mood-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 20px 20px 26px;
+      box-shadow: var(--shadow-card);
+      transition: opacity 0.3s ease;
+    }
+
+    .mood-card.loading {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    /* 卡片編號與日期印章感標記 */
+    .card-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .day-badge {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--accent-sage);
+      background: var(--accent-sage-light);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .date-stamp {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--ink-muted);
+    }
+
+    /* 圖片容器 */
+    .photo-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 14px;
+      overflow: hidden;
+      background-color: #EAE5DC;
+      margin-bottom: 22px;
+      border: 1px solid rgba(45, 42, 38, 0.06);
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      opacity: 0;
+      filter: blur(8px) sepia(0.16) brightness(1.06);
+      transform-origin: center center;
+      will-change: transform, opacity, filter;
+      transition: opacity 1.3s cubic-bezier(0.22, 1, 0.36, 1), filter 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: kenBurns 14s ease-in-out infinite alternate;
+      animation-play-state: paused;
+    }
+
+    .photo-frame img.loaded {
+      opacity: 1;
+      filter: blur(0) sepia(0) brightness(1);
+    }
+
+    .photo-frame.is-playing img.loaded {
+      animation-play-state: running;
+    }
+
+    @keyframes kenBurns {
+      0% {
+        transform: scale(1.0) translate(0%, 0%);
+      }
+      50% {
+        transform: scale(1.08) translate(-2%, -1.5%);
+      }
+      100% {
+        transform: scale(1.11) translate(1.8%, -2%);
+      }
+    }
+
+    .photo-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+    }
+
+    /* 標題與內文 */
+    .card-content {
+      padding: 0 4px;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink-primary);
+      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .divider-line {
+      width: 28px;
+      height: 1.5px;
+      background-color: var(--accent-warm);
+      margin-bottom: 14px;
+      opacity: 0.7;
+    }
+
+    .card-body {
+      font-family: 'Noto Serif TC', serif;
+      font-size: 15px;
+      font-weight: 400;
+      line-height: 1.85;
+      color: var(--ink-secondary);
+      letter-spacing: 0.03em;
+      white-space: pre-line;
+    }
+
+    /* 音樂與音波播放器 */
+    .audio-panel {
+      background: #F4F0E8;
+      border: 1px solid rgba(45, 42, 38, 0.08);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .play-btn {
+      position: relative;
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      background-color: var(--accent-sage);
+      color: #FCFBF7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 4px 12px rgba(74, 93, 78, 0.25);
+    }
+
+    .play-btn:hover {
+      background-color: #3D4E41;
+      transform: scale(1.04);
+    }
+
+    .play-btn:active {
+      transform: scale(0.95);
+    }
+
+    .play-btn.playing::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--accent-sage);
+      opacity: 0.4;
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.55;
+      }
+      100% {
+        transform: scale(1.28);
+        opacity: 0;
+      }
+    }
+
+    .play-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    .play-btn .icon-play {
+      margin-left: 2px;
+    }
+
+    .play-btn .icon-pause {
+      display: none;
+    }
+
+    .play-btn.playing .icon-play {
+      display: none;
+    }
+
+    .play-btn.playing .icon-pause {
+      display: block;
+    }
+
+    /* 音波區與進度資訊 */
+    .wave-section {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .wave-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-secondary);
+      letter-spacing: 0.05em;
+    }
+
+    .audio-label {
+      font-weight: 500;
+      color: var(--ink-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .audio-time {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-muted);
+      font-size: 10.5px;
+    }
+
+    .waveform-bars {
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2.5px;
+      cursor: pointer;
+    }
+
+    .wave-bar {
+      flex: 1;
+      height: 4px;
+      min-height: 3px;
+      max-height: 26px;
+      border-radius: 99px;
+      background-color: rgba(74, 93, 78, 0.28);
+      transition: height 0.12s ease, background-color 0.25s ease;
+    }
+
+    .wave-bar.active {
+      background-color: var(--accent-sage);
+    }
+
+    /* 底部操作區 */
+    .footer-actions {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .redraw-btn {
+      background: transparent;
+      border: 1px solid rgba(45, 42, 38, 0.18);
+      color: var(--ink-secondary);
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 12.5px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.25s ease;
+    }
+
+    .redraw-btn:hover {
+      background: rgba(45, 42, 38, 0.05);
+      color: var(--ink-primary);
+      border-color: rgba(45, 42, 38, 0.3);
+    }
+
+    .redraw-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .footer-note {
+      font-size: 11px;
+      color: var(--ink-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #F9EAE8;
+      color: #8F423B;
+      font-size: 12px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <span class="brand-tag"><span class="brand-dot"></span>DAILY MOOD</span>
+      <span>NFC EDITION</span>
+    </div>
+
+    <main class="mood-card" id="moodCard">
+      <div class="card-meta">
+        <span class="day-badge" id="dayBadge">今日拾光</span>
+        <span class="date-stamp" id="dateStamp"></span>
+      </div>
+
+      <div class="photo-frame">
+        <div class="photo-placeholder" id="photoPlaceholder">正在顯影今日風景…</div>
+        <img id="cardImage" alt="每日好心情插圖" fetchpriority="high" />
+      </div>
+
+      <div class="card-content">
+        <h1 class="card-title" id="cardTitle">正在為你翻開今日小語…</h1>
+        <div class="divider-line"></div>
+        <p class="card-body" id="cardBody">深呼吸一下，屬於今天的好心情馬上就來。</p>
+      </div>
+
+      <section class="audio-panel" aria-label="音樂播放器">
+        <button class="play-btn" id="playBtn" type="button" aria-label="播放或暫停音樂">
+          <svg class="icon-play" viewBox="0 0 24 24"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+
+        <div class="wave-section">
+          <div class="wave-header">
+            <span class="audio-label" id="audioStatusLabel">點擊聆聽今日旋律</span>
+            <span class="audio-time" id="audioTime">00:00 / 00:00</span>
+          </div>
+          <div class="waveform-bars" id="waveformBars" title="點擊跳轉播放進度"></div>
+        </div>
+      </section>
+
+      <div class="error-banner" id="errorBanner"></div>
+    </main>
+
+    <div class="footer-actions">
+      <button class="redraw-btn" id="redrawBtn" type="button">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <span>再抽一張今日小語</span>
+      </button>
+    </div>
+  </div>
+
+  <audio id="bgAudio" preload="auto" autoplay loop></audio>
+
+
+
+  <script>
+    (function() {
+      // ★ 請將下方的網址換成你 Google Apps Script 部署後的 /exec 網址
+      const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbzRAnfPo7khT3Ky3fzk8mPaU4hEKm6Na1icmh03BTba98f2YA6NIgBjG8C7zcooW9HS/exec';
+
+      const BAR_COUNT = 28;
+      const PREVIEW_CARDS = [
+        {
+          day: 'DAY_01',
+          title: '今天，送自己一點陽光。',
+          text: '每一天都值得期待，因為你永遠不知道，下一個轉角會遇見什麼美好。',
+          musicUrl: 'https://github.com/jamiejenjen0305/dailylife/raw/refs/heads/main/Grateful%20Reunion.mp3',
+          imageUrl: 'https://github.com/jamiejenjen0305/dailylife/blob/main/DAY_01.jpg?raw=true'
+        },
+        {
+          day: 'DAY_02',
+          title: '幸福，不必很盛大。',
+          text: '一杯喜歡的咖啡、一首好聽的歌，就足以讓平凡的日子閃閃發亮。',
+          musicUrl: 'https://github.com/jamiejenjen0305/dailylife/raw/refs/heads/main/Grateful%20Reunion.mp3',
+          imageUrl: 'https://github.com/jamiejenjen0305/dailylife/blob/main/DAY_02.jpg?raw=true'
+        },
+        {
+          day: 'DAY_03',
+          title: '今天，試著繞一點遠路。',
+          text: '偶爾偏離熟悉的路線，也許就會遇見意想不到的風景。',
+          musicUrl: 'https://github.com/jamiejenjen0305/dailylife/raw/refs/heads/main/Grateful%20Reunion.mp3',
+          imageUrl: 'https://github.com/jamiejenjen0305/dailylife/blob/main/DAY_03.jpg?raw=true'
+        },
+        {
+          day: 'DAY_04',
+          title: '留一點空白給生活。',
+          text: '不必把每一分鐘都填滿，偶爾發發呆，也是很好的時間安排。',
+          musicUrl: 'https://github.com/jamiejenjen0305/dailylife/raw/refs/heads/main/Grateful%20Reunion.mp3',
+          imageUrl: 'https://github.com/jamiejenjen0305/dailylife/blob/main/DAY_04.jpg?raw=true'
+        }
+      ];
+
+      const moodCard = document.getElementById('moodCard');
+      const dayBadge = document.getElementById('dayBadge');
+      const dateStamp = document.getElementById('dateStamp');
+      const photoFrame = document.querySelector('.photo-frame');
+      const cardImage = document.getElementById('cardImage');
+      const photoPlaceholder = document.getElementById('photoPlaceholder');
+      const cardTitle = document.getElementById('cardTitle');
+      const cardBody = document.getElementById('cardBody');
+      const playBtn = document.getElementById('playBtn');
+      const audioStatusLabel = document.getElementById('audioStatusLabel');
+      const audioTime = document.getElementById('audioTime');
+      const waveformBarsEl = document.getElementById('waveformBars');
+      const redrawBtn = document.getElementById('redrawBtn');
+      const errorBanner = document.getElementById('errorBanner');
+      const audio = document.getElementById('bgAudio');
+
+      let bars = [];
+      let currentCardKey = '';
+      let isPlaying = false;
+      let animFrameId = null;
+      let wavePhase = 0;
+
+      // 顯示今日日期
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      dateStamp.textContent = yyyy + '.' + mm + '.' + dd;
+
+      // 建立 28 根靜態音波柱
+      function initWaveformBars() {
+        waveformBarsEl.innerHTML = '';
+        bars = [];
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const bar = document.createElement('div');
+          bar.className = 'wave-bar';
+          // 靜止時的微起伏輪廓
+          const restHeight = 5 + Math.round(Math.sin(i * 0.45) * 3 + Math.cos(i * 0.9) * 2);
+          bar.style.height = Math.max(4, restHeight) + 'px';
+          waveformBarsEl.appendChild(bar);
+          bars.push({ el: bar, rest: Math.max(4, restHeight) });
+        }
+      }
+
+      // 格式化時間 mm:ss
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function updateTimeDisplay() {
+        const cur = formatTime(audio.currentTime);
+        const dur = formatTime(audio.duration);
+        audioTime.textContent = cur + ' / ' + dur;
+
+        // 依播放進度將音波柱上色
+        const progress = audio.duration > 0 ? audio.currentTime / audio.duration : 0;
+        const activeCount = Math.floor(progress * BAR_COUNT);
+        bars.forEach(function(item, idx) {
+          if (idx <= activeCount && (isPlaying || audio.currentTime > 0)) {
+            item.el.classList.add('active');
+          } else {
+            item.el.classList.remove('active');
+          }
+        });
+      }
+
+      // 音波動態律動循環（不依賴 CORS，確保外部 MP3 必定有流暢音波）
+      function animateWave() {
+        if (!isPlaying) return;
+        wavePhase += 0.14;
+        bars.forEach(function(item, idx) {
+          const wave1 = Math.sin(wavePhase + idx * 0.42);
+          const wave2 = Math.cos(wavePhase * 1.35 - idx * 0.28);
+          const envelope = Math.sin((idx / (BAR_COUNT - 1)) * Math.PI); // 兩端較收斂、中間較飽滿
+          const h = 6 + (wave1 * 0.5 + wave2 * 0.5 + 1) * 9.5 * (0.45 + 0.55 * envelope);
+          item.el.style.height = Math.max(4, Math.min(26, h)).toFixed(1) + 'px';
+        });
+        updateTimeDisplay();
+        animFrameId = requestAnimationFrame(animateWave);
+      }
+
+      function resetWaveToRest() {
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+        bars.forEach(function(item) {
+          item.el.style.height = item.rest + 'px';
+        });
+      }
+
+      function setPlayingState(playing) {
+        isPlaying = playing;
+        if (playing) {
+          playBtn.classList.add('playing');
+          photoFrame.classList.add('is-playing');
+          audioStatusLabel.textContent = '正在播放 · 伴隨今日好心情';
+          errorBanner.style.display = 'none';
+          if (!animFrameId) {
+            animateWave();
+          }
+        } else {
+          playBtn.classList.remove('playing');
+          photoFrame.classList.remove('is-playing');
+          audioStatusLabel.textContent = audio.currentTime > 0 ? '已暫停 · 點擊繼續播放' : '點擊聆聽今日旋律';
+          resetWaveToRest();
+        }
+      }
+
+      // 以原生 audio.paused 作為唯一真實狀態，確保按鈕圖示、音波與圖片動畫永遠同步
+      function syncAudioUI() {
+        const actuallyPlaying = !audio.paused && !audio.ended;
+        setPlayingState(actuallyPlaying);
+      }
+
+      // 渲染卡片內容
+      function renderCard(data) {
+        if (!data || data.error) {
+          errorBanner.style.display = 'block';
+          errorBanner.textContent = (data && data.message) ? data.message : '資料讀取失敗，請稍後再試。';
+          return;
+        }
+
+        errorBanner.style.display = 'none';
+        currentCardKey = (data.day || '') + '||' + (data.title || '');
+        // 不顯示 DAY_XX 編號，維持隨機抽卡的驚喜感
+        dayBadge.textContent = '今日拾光';
+        cardTitle.textContent = data.title || '';
+        cardBody.textContent = data.text || '';
+
+        // 重設圖片狀態與顯影動畫
+        cardImage.classList.remove('loaded');
+        cardImage.style.animation = 'none';
+        void cardImage.offsetWidth;
+        cardImage.style.animation = '';
+        photoPlaceholder.style.display = 'flex';
+        photoPlaceholder.textContent = '正在顯影今日風景…';
+        cardImage.onload = function() {
+          requestAnimationFrame(function() {
+            cardImage.classList.add('loaded');
+          });
+          photoPlaceholder.style.display = 'none';
+        };
+        cardImage.onerror = function() {
+          photoPlaceholder.textContent = '圖片載入失敗';
+        };
+        cardImage.src = data.imageUrl || '';
+
+        // 設定音訊來源並預設自動播放
+        setPlayingState(false);
+        audio.src = data.musicUrl || '';
+        audioTime.textContent = '00:00 / 00:00';
+        tryAutoPlay();
+      }
+
+      let unlockRegistered = false;
+      function registerUnlockGesture() {
+        if (unlockRegistered) return;
+        unlockRegistered = true;
+        const unlockAudio = function(e) {
+          if (e && playBtn.contains(e.target)) {
+            unlockRegistered = false;
+            document.removeEventListener('click', unlockAudio, true);
+            document.removeEventListener('touchend', unlockAudio, true);
+            return;
+          }
+          if (audio.paused && audio.src) {
+            audio.play().then(function() {
+              unlockRegistered = false;
+              document.removeEventListener('click', unlockAudio, true);
+              document.removeEventListener('touchend', unlockAudio, true);
+              syncAudioUI();
+            }).catch(function() {
+              // 若該次滑動未構成有效點擊，保留監聽等待下次輕觸
+            });
+          }
+        };
+        document.addEventListener('click', unlockAudio, true);
+        document.addEventListener('touchend', unlockAudio, true);
+      }
+
+      function tryAutoPlay() {
+        if (!audio.src) return;
+        const p = audio.play();
+        if (p !== undefined) {
+          p.then(function() {
+            syncAudioUI();
+          }).catch(function() {
+            // 若手機瀏覽器首次開啟擋下有聲自動播放，輕觸畫面任意處即刻開啟播放
+            if (audio.paused) {
+              setPlayingState(false);
+              audioStatusLabel.textContent = '輕觸畫面或按鈕聆聽旋律';
+              registerUnlockGesture();
+            } else {
+              syncAudioUI();
+            }
+          });
+        }
+      }
+
+      // 播放／暫停切換（直接依 audio.paused 判斷，避免狀態不同步）
+      playBtn.addEventListener('click', function() {
+        if (!audio.src) {
+          errorBanner.style.display = 'block';
+          errorBanner.textContent = '這張卡片尚未設定音樂連結。';
+          return;
+        }
+        if (!audio.paused) {
+          audio.pause();
+        } else {
+          const playPromise = audio.play();
+          if (playPromise !== undefined) {
+            playPromise.then(function() {
+              syncAudioUI();
+            }).catch(function(err) {
+              if (!audio.paused) {
+                syncAudioUI();
+                return;
+              }
+              if (err && err.name !== 'AbortError') {
+                errorBanner.style.display = 'block';
+                errorBanner.textContent = '無法播放音樂，請檢查音樂連結格式（例如需為 .mp3）。';
+              }
+              syncAudioUI();
+            });
+          }
+        }
+      });
+
+      // 點擊音波區快轉進度
+      waveformBarsEl.addEventListener('click', function(e) {
+        if (!audio.duration || !isFinite(audio.duration)) return;
+        const rect = waveformBarsEl.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        audio.currentTime = ratio * audio.duration;
+        updateTimeDisplay();
+      });
+
+      audio.addEventListener('loadedmetadata', updateTimeDisplay);
+      audio.addEventListener('play', syncAudioUI);
+      audio.addEventListener('playing', syncAudioUI);
+      audio.addEventListener('pause', syncAudioUI);
+      audio.addEventListener('ended', function() {
+        setPlayingState(false);
+        audio.currentTime = 0;
+        updateTimeDisplay();
+      });
+      audio.addEventListener('error', function() {
+        setPlayingState(false);
+        audioStatusLabel.textContent = '音訊連結無法載入';
+      });
+
+      function isApiConfigured() {
+        return GAS_API_URL && GAS_API_URL.indexOf('https://script.google.com/') === 0;
+      }
+
+      function fetchCardFromApi(excludeKey) {
+        const sep = GAS_API_URL.indexOf('?') === -1 ? '?' : '&';
+        const url = GAS_API_URL + sep + 'exclude=' + encodeURIComponent(excludeKey || '') + '&t=' + Date.now();
+        return fetch(url, { method: 'GET' }).then(function(res) {
+          if (!res.ok) throw new Error('Network error');
+          return res.json();
+        });
+      }
+
+      // 再抽一張按鈕
+      redrawBtn.addEventListener('click', function() {
+        // 在使用者點擊當下同步喚醒 audio 權限，避免手機瀏覽器於非同步回傳後擋下自動播放
+        if (audio.src) {
+          const unlock = audio.play();
+          if (unlock && typeof unlock.catch === 'function') {
+            unlock.catch(function() {});
+          }
+        }
+        moodCard.classList.add('loading');
+        if (isApiConfigured()) {
+          fetchCardFromApi(currentCardKey)
+            .then(function(newCard) {
+              moodCard.classList.remove('loading');
+              renderCard(newCard);
+            })
+            .catch(function() {
+              moodCard.classList.remove('loading');
+              errorBanner.style.display = 'block';
+              errorBanner.textContent = '抽取失敗，請再試一次。';
+            });
+        } else {
+          // 預覽模式：隨機挑一張不同於目前的範例卡
+          setTimeout(function() {
+            const currentTitle = cardTitle.textContent;
+            const pool = PREVIEW_CARDS.filter(function(c) { return c.title !== currentTitle; });
+            const next = pool[Math.floor(Math.random() * pool.length)] || PREVIEW_CARDS[0];
+            moodCard.classList.remove('loading');
+            renderCard(next);
+          }, 250);
+        }
+      });
+
+      // 初始化
+      initWaveformBars();
+
+      if (isApiConfigured()) {
+        moodCard.classList.add('loading');
+        fetchCardFromApi('')
+          .then(function(card) {
+            moodCard.classList.remove('loading');
+            renderCard(card);
+          })
+          .catch(function() {
+            moodCard.classList.remove('loading');
+            errorBanner.style.display = 'block';
+            errorBanner.textContent = '卡片讀取失敗，請確認 GAS API 網址與部署權限。';
+          });
+      } else {
+        const previewCard = PREVIEW_CARDS[Math.floor(Math.random() * PREVIEW_CARDS.length)];
+        renderCard(previewCard);
+      }
+    })();
+  </script>
+</body>
+</html>
